@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets (never commit real keys)
+.env
+
+# Cognee local data (SQLite / LanceDB / Kuzu live here)
+.cognee/
+cognee_data/
+.cognee_system/
+*.log
