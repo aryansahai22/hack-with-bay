@@ -1,18 +1,19 @@
 """
-export_graph.py  ::  build a visual graph from the latest meeting in Butterbase.
+export_graph.py  ::  build the graph view from the latest meeting in Butterbase.
 
-Reads beats + concept_hits from Butterbase and writes a single self-contained
-web/graph.html (force-directed graph, data inlined, no external deps) showing:
+Writes a self-contained web/graph.html (+ index.html) that renders a
+force-directed graph of the meeting:
   - amber squares  = speech beats (in order)
   - cyan circles   = GROUNDED concepts (already in your memory)
   - green circles  = NEW concepts (would become new nodes)
-Shared concepts link multiple beats, which is what makes it a graph.
+
+When deployed to Vercel the page also polls /api/graph and live-updates as new
+runs land in Butterbase. Opened as a local file it falls back to inlined data.
 
     .venv\\Scripts\\python export_graph.py
 """
 
 import json
-import os
 import pathlib
 
 import butterbase as bb
@@ -35,8 +36,7 @@ def latest_meeting_graph():
         if b["idx"] > 0:
             links.append({"source": f"beat:{b['idx'] - 1}", "target": nid, "kind": "seq"})
 
-    concept_status = {}
-    concept_beats = {}
+    concept_status, concept_beats = {}, {}
     for h in hits:
         c = h["concept"]
         concept_status[c] = "grounded" if (concept_status.get(c) == "grounded" or h["status"] == "grounded") else "new"
@@ -59,13 +59,14 @@ HTML = r"""<!doctype html>
   #hud{position:fixed;top:16px;left:18px;z-index:2;pointer-events:none}
   #hud h1{font-size:15px;margin:0 0 2px;font-weight:600;letter-spacing:.2px}
   #hud .sub{color:#8b98a9;font-size:12px}
+  #live{color:#34d399;font-size:11px;margin-top:3px}
   #legend{position:fixed;bottom:16px;left:18px;z-index:2;font-size:12px;color:#c2ccd6}
   #legend span{display:inline-flex;align-items:center;margin-right:16px}
   #legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
   canvas{display:block}
 </style></head>
 <body>
-<div id="hud"><h1>hack-with-bay &middot; live verification graph</h1><div class="sub">__TITLE__</div></div>
+<div id="hud"><h1>hack-with-bay &middot; live verification graph</h1><div class="sub" id="sub">__TITLE__</div><div id="live"></div></div>
 <div id="legend">
   <span><i style="background:#38bdf8;box-shadow:0 0 8px #38bdf8"></i>grounded (in memory)</span>
   <span><i style="background:#34d399;box-shadow:0 0 8px #34d399"></i>new (green node)</span>
@@ -73,14 +74,34 @@ HTML = r"""<!doctype html>
 </div>
 <canvas id="c"></canvas>
 <script>
-const DATA = __DATA__;
+const INLINE = __DATA__;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let W,H; function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;} resize(); addEventListener('resize',resize);
 const COL = {grounded:'#38bdf8', new:'#34d399', beat:'#f59e0b'};
-const N = DATA.nodes, L = DATA.links;
-const byId = {}; N.forEach(n=>{byId[n.id]=n; n.x=W/2+(Math.random()-.5)*W*0.6; n.y=H/2+(Math.random()-.5)*H*0.6; n.vx=0; n.vy=0;});
-L.forEach(l=>{l.s=byId[l.source]; l.t=byId[l.target];});
-const deg={}; L.forEach(l=>{deg[l.source]=(deg[l.source]||0)+1;deg[l.target]=(deg[l.target]||0)+1;});
+
+let N=[], L=[], byId={}, deg={};
+function init(data){
+  N = data.nodes; L = data.links; byId = {}; deg = {};
+  N.forEach(n=>{byId[n.id]=n; if(n.x===undefined){n.x=W/2+(Math.random()-.5)*W*0.6; n.y=H/2+(Math.random()-.5)*H*0.6; n.vx=0; n.vy=0;}});
+  L.forEach(l=>{l.s=byId[l.source]; l.t=byId[l.target];});
+  L.forEach(l=>{deg[l.source]=(deg[l.source]||0)+1;deg[l.target]=(deg[l.target]||0)+1;});
+}
+init(INLINE);
+
+async function refresh(){
+  try{
+    const r = await fetch('/api/graph', {cache:'no-store'});
+    if(!r.ok) return;
+    const d = await r.json();
+    if(!d.nodes) return;
+    if(d.nodes.length !== N.length){ init(d); }
+    document.getElementById('sub').textContent = d.title || '';
+    const t = new Date();
+    document.getElementById('live').textContent = 'live from Butterbase - ' + d.nodes.length + ' nodes - updated ' + t.toLocaleTimeString();
+  }catch(e){ /* local file: keep inlined data */ }
+}
+refresh(); setInterval(refresh, 5000);
+
 function tick(){
   for(let i=0;i<N.length;i++){const a=N[i];
     for(let j=i+1;j<N.length;j++){const b=N[j];
@@ -128,10 +149,10 @@ def main():
         "__DATA__", json.dumps({"nodes": nodes, "links": links})
     )
     (out_dir / "graph.html").write_text(html, encoding="utf-8")
-    (out_dir / "index.html").write_text(html, encoding="utf-8")  # deployable entry point
+    (out_dir / "index.html").write_text(html, encoding="utf-8")
     print(f"meeting: {title}")
     print(f"nodes: {len(nodes)}  links: {len(links)}")
-    print(f"wrote {out_dir / 'graph.html'}")
+    print(f"wrote {out_dir / 'index.html'}  (+ graph.html, graph_data.json)")
 
 
 if __name__ == "__main__":
