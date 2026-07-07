@@ -301,6 +301,10 @@ h3 {
   resize: vertical;
 }
 
+.transcript-area {
+  min-height: 260px;
+}
+
 .input:focus,
 .textarea:focus {
   border-color: var(--blue);
@@ -380,6 +384,23 @@ h3 {
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 13px;
+}
+
+.graph-chip.chip-active {
+  border-color: rgba(66, 211, 146, 0.45);
+  color: var(--green);
+}
+
+.code-block {
+  overflow: auto;
+  max-height: 620px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #080b10;
+  color: #dce7f0;
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .login-wrap {

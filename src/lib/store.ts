@@ -5,6 +5,9 @@ import type {
   BrainEvent,
   ConnectedAccount,
   ContextItem,
+  DaytonaVerificationEvidence,
+  DaytonaVerificationStats,
+  DaytonaVerificationStatus,
   IngestionRun,
   NormalizedContextItem,
   Profile,
@@ -242,6 +245,19 @@ export async function updateContextSummary(contextItemId: string, summary: strin
   });
 }
 
+export async function updateContextMetadata(
+  contextItemId: string,
+  metadata: Record<string, unknown>,
+): Promise<ContextItem | null> {
+  return mutate((state) => {
+    const item = state.context_items.find((contextItem) => contextItem.id === contextItemId);
+    if (!item) return null;
+    item.metadata_json = { ...item.metadata_json, ...metadata };
+    item.updated_at = new Date().toISOString();
+    return item;
+  });
+}
+
 export async function listContextItems(userId: string): Promise<ContextItem[]> {
   const state = await readState();
   return state.context_items
@@ -258,6 +274,28 @@ export async function countContextItemsBySource(userId: string): Promise<Record<
     },
     { slack: 0, gmail: 0, googledrive: 0 },
   );
+}
+
+export async function daytonaVerificationStats(userId: string): Promise<DaytonaVerificationStats> {
+  const items = await listContextItems(userId);
+  const evidence = items
+    .map((item) => daytonaEvidenceFromMetadata(item.metadata_json.daytona_verification))
+    .filter((item): item is DaytonaVerificationEvidence => Boolean(item));
+
+  const counts: Record<DaytonaVerificationStatus, number> = {
+    completed: 0,
+    failed: 0,
+    skipped: 0,
+  };
+
+  for (const item of evidence) {
+    counts[item.status] += 1;
+  }
+
+  return {
+    counts,
+    latest: evidence.sort((a, b) => b.checked_at.localeCompare(a.checked_at))[0] ?? null,
+  };
 }
 
 export async function createBrainEvent(input: Omit<BrainEvent, "id" | "created_at">): Promise<BrainEvent> {
@@ -278,4 +316,22 @@ export async function latestBrainEvents(userId: string, limit = 20): Promise<Bra
     .filter((event) => event.user_id === userId)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, limit);
+}
+
+function daytonaEvidenceFromMetadata(value: unknown): DaytonaVerificationEvidence | null {
+  if (!value || typeof value !== "object") return null;
+  const evidence = value as Partial<DaytonaVerificationEvidence>;
+  if (!evidence.status || !["completed", "failed", "skipped"].includes(evidence.status)) return null;
+  if (typeof evidence.checked_at !== "string") return null;
+
+  return {
+    status: evidence.status,
+    checked_at: evidence.checked_at,
+    summary: typeof evidence.summary === "string" ? evidence.summary : "",
+    stdout: typeof evidence.stdout === "string" ? evidence.stdout : null,
+    error: typeof evidence.error === "string" ? evidence.error : null,
+    sandbox_id: typeof evidence.sandbox_id === "string" ? evidence.sandbox_id : null,
+    duration_ms: typeof evidence.duration_ms === "number" ? evidence.duration_ms : undefined,
+    checks: Array.isArray(evidence.checks) ? evidence.checks : undefined,
+  };
 }

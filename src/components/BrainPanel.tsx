@@ -2,7 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { BrainCircuit, CircleAlert, CircleCheck, Play, Send, Sparkles } from "lucide-react";
-import type { AskResponse, BrainEvent, CogneeHealth, ConnectedAccount, IngestionRun, Source } from "@/lib/types";
+import type {
+  AskResponse,
+  BrainEvent,
+  CogneeHealth,
+  ConnectedAccount,
+  DaytonaHealth,
+  DaytonaVerificationStats,
+  IngestionRun,
+  Source,
+} from "@/lib/types";
 
 interface StatusPayload {
   connectedAccounts: ConnectedAccount[];
@@ -10,6 +19,8 @@ interface StatusPayload {
   counts: Record<Source, number>;
   brainEvents: BrainEvent[];
   cognee: CogneeHealth;
+  daytona: DaytonaHealth;
+  daytonaVerification: DaytonaVerificationStats;
 }
 
 export function BrainPanel({ initialStatus }: { initialStatus: StatusPayload }) {
@@ -88,6 +99,12 @@ export function BrainPanel({ initialStatus }: { initialStatus: StatusPayload }) 
           </strong>
           <span>Cognee memory</span>
         </div>
+        <div className="metric">
+          <strong className={status.daytona.available ? "metric-state active" : "metric-state failed"}>
+            {status.daytona.available ? "ready" : status.daytona.enabled ? "off" : "skip"}
+          </strong>
+          <span>Daytona sandbox</span>
+        </div>
       </section>
 
       {error ? <div className="notice">{error}</div> : null}
@@ -114,6 +131,15 @@ export function BrainPanel({ initialStatus }: { initialStatus: StatusPayload }) 
             {status.cognee.available ? <CircleCheck size={14} /> : <CircleAlert size={14} />}
             Cognee: {status.cognee.message}
           </div>
+          <div
+            className={`status ${
+              status.daytona.available ? "active" : status.daytona.status === "not_configured" ? "failed" : ""
+            }`}
+          >
+            {status.daytona.available ? <CircleCheck size={14} /> : <CircleAlert size={14} />}
+            Daytona: {status.daytona.message}
+          </div>
+          <div className="subtle">{daytonaVerificationLabel(status.daytonaVerification)}</div>
         </div>
 
         <form className="card stack" onSubmit={ask}>
@@ -176,4 +202,17 @@ export function BrainPanel({ initialStatus }: { initialStatus: StatusPayload }) 
       ) : null}
     </div>
   );
+}
+
+function daytonaVerificationLabel(stats: DaytonaVerificationStats): string {
+  const latest = stats.latest;
+  const total = stats.counts.completed + stats.counts.failed + stats.counts.skipped;
+  if (!latest || total === 0) return "Latest Daytona verification: none";
+
+  return [
+    `Latest Daytona verification: ${latest.status}`,
+    `${stats.counts.completed} completed`,
+    `${stats.counts.failed} failed`,
+    `${stats.counts.skipped} skipped`,
+  ].join(" · ");
 }

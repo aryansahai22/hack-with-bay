@@ -91,6 +91,39 @@ export interface CogneeHealth {
   checked_at: string;
 }
 
+export type DaytonaVerificationStatus = "completed" | "failed" | "skipped";
+
+export interface DaytonaVerificationEvidence {
+  status: DaytonaVerificationStatus;
+  checked_at: string;
+  summary: string;
+  stdout: string | null;
+  error: string | null;
+  sandbox_id?: string | null;
+  duration_ms?: number;
+  checks?: Array<{
+    name: string;
+    passed: boolean;
+    detail: string;
+  }>;
+}
+
+export interface DaytonaHealth {
+  configured: boolean;
+  enabled: boolean;
+  available: boolean;
+  status: "available" | "unavailable" | "disabled" | "not_configured";
+  message: string;
+  apiUrl?: string;
+  target?: string;
+  checked_at: string;
+}
+
+export interface DaytonaVerificationStats {
+  counts: Record<DaytonaVerificationStatus, number>;
+  latest: DaytonaVerificationEvidence | null;
+}
+
 export interface GraphPath {
   label: string;
   nodes: string[];

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BrainCircuit, Cable, CreditCard, Database, LogOut } from "lucide-react";
+import { BrainCircuit, Cable, CreditCard, Database, LogOut, Mic } from "lucide-react";
 import "./globals.css";
 import { currentUser } from "@/lib/auth";
 
@@ -38,6 +38,10 @@ export default async function RootLayout({
               <Link href="/brain">
                 <Database size={18} />
                 Brain
+              </Link>
+              <Link href="/voice">
+                <Mic size={18} />
+                Voice
               </Link>
               <Link href="/billing">
                 <CreditCard size={18} />

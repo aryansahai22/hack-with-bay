@@ -1,10 +1,17 @@
 import type { ContextItem, Source } from "@/lib/types";
-import { createBrainEvent, finishIngestionRun, upsertContextItem, updateContextSummary } from "@/lib/store";
+import {
+  createBrainEvent,
+  finishIngestionRun,
+  upsertContextItem,
+  updateContextMetadata,
+  updateContextSummary,
+} from "@/lib/store";
 import { fetchSlackContext } from "@/lib/providers/slack";
 import { fetchGmailContext, fetchDriveContext } from "@/lib/ingestion/composio-ingest";
 import { runRocketRidePipeline } from "@/lib/providers/rocketride";
 import { rememberInCognee } from "@/lib/providers/cognee";
 import { upsertGraph } from "@/lib/graph/neo4j";
+import { verifyExtractionInDaytona } from "@/lib/providers/daytona";
 
 export async function runIngestion(userId: string, ingestionRunId: string): Promise<{
   counts: Record<Source, number>;
@@ -40,6 +47,8 @@ export async function runIngestion(userId: string, ingestionRunId: string): Prom
       let error: string | null = null;
 
       await updateContextSummary(contextItem.id, extraction.summary);
+      const daytonaVerification = await verifyExtractionInDaytona({ userId, contextItem, extraction });
+      await updateContextMetadata(contextItem.id, { daytona_verification: daytonaVerification });
 
       try {
         await rememberInCognee({ userId, contextItem, extraction });
