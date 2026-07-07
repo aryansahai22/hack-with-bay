@@ -7,10 +7,9 @@ Status (verified 2026-07-07):
   - The rr_ key authenticates (it is Aryan's team account).
   - 125 service nodes are available, including llm_openai, ner, prompt, embedding_openai,
     tool_butterbase, db_neo4j, tool_daytona, tool_python, memory_persistent.
-  - CONCEPT_PIPELINE below validates structurally. The only remaining step to make it
-    EXECUTE is designating the entry/source component (send() currently errors with
-    "Pipeline does not have a source component defined"). That is the one wiring detail
-    for Aryan (whose RocketRide account this is) to finish.
+  - SOLVED: the full transcript -> rocketride -> json path now executes. See
+    rocketride_extract.py for the working extractor (chat source + apikey-in-config +
+    client.chat(Question(...))). This module keeps the low-level client wrapper.
 
 Usage:
     import asyncio
