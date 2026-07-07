@@ -6,6 +6,9 @@ __pycache__/
 # Secrets (never commit real keys)
 .env
 
+# Vercel
+.vercel/
+
 # Cognee local data (SQLite / LanceDB / Kuzu live here)
 .cognee/
 cognee_data/
