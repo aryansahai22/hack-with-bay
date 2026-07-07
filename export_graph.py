@@ -128,6 +128,7 @@ def main():
         "__DATA__", json.dumps({"nodes": nodes, "links": links})
     )
     (out_dir / "graph.html").write_text(html, encoding="utf-8")
+    (out_dir / "index.html").write_text(html, encoding="utf-8")  # deployable entry point
     print(f"meeting: {title}")
     print(f"nodes: {len(nodes)}  links: {len(links)}")
     print(f"wrote {out_dir / 'graph.html'}")
