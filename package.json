@@ -1,0 +1,46 @@
+{
+  "name": "1st_sf_hackathon",
+  "version": "1.0.0",
+  "description": "HackwithBay context-layer prototype",
+  "main": "index.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "composio": "node scripts/composio.mjs",
+    "cognee:bridge": "node services/cognee-bridge/server.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aryansahai22/hack-with-bay.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/aryansahai22/hack-with-bay/issues"
+  },
+  "homepage": "https://github.com/aryansahai22/hack-with-bay#readme",
+  "dependencies": {
+    "@cognee/cognee-ts": "^0.1.3",
+    "@composio/core": "^0.13.1",
+    "@openai/agents": "^0.13.0",
+    "dotenv": "^17.4.2",
+    "lucide-react": "^1.23.0",
+    "neo4j-driver": "^6.2.0",
+    "next": "^16.2.10",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^16.2.10",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,11 @@
+.env
+tmp/
+node_modules/
+.next/
+data/
+*.tsbuildinfo
+.rocketride/
+.cognee_system/
+cognee.db
+.anon_id
+.claude/
